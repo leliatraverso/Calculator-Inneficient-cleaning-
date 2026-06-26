@@ -1,0 +1,657 @@
+<meta charset="UTF-8">
+<!--
+=========================================================================
+  VERSTECKTE-KOSTEN-RECHNER — Reinigungsfirma
+  Eigenständiger Block für WordPress (Custom-HTML-Block / Elementor HTML
+  Widget / Code-Snippet). Einfach komplett kopieren und einfügen.
+
+  ANPASSUNG AN EUER DESIGN:
+  Alle Farben + der Radius werden über CSS-Variablen im Selektor
+  ".rfk-widget" unten gesteuert (siehe Abschnitt "THEME-VARIABLEN").
+  Einfach die Hex-Werte ersetzen — der Rest passt sich automatisch an.
+
+  KONFIGURATION (Linkziel des CTA-Buttons, Skalierung der Kostenanzeige):
+  Siehe Objekt "RFK_CONFIG" im <script>-Teil unten.
+=========================================================================
+-->
+
+<section class="rfk-widget" id="rfk-kostenrechner" aria-labelledby="rfk-headline">
+  <style>
+    /* ====================== THEME-VARIABEN ====================== */
+    .rfk-widget {
+      --primary-color: #121212;      /* Haupt-/Markenfarbe (Headlines, Text, Ergebnis-Karte) */
+      --secondary-color: #2A2A2A;    /* Sekundärfarbe (Verläufe, Step-Marker) */
+      --accent-color: #50B9FF;       /* Akzentfarbe (Slider, CTA, Hervorhebungen) */
+      --text-color: #121212;         /* Fließtextfarbe */
+      --background-color: #FFF000;  /* Hintergrund der Komponente (Signalgelb) */
+      --card-background: #FFFFFF;    /* Hintergrund der Karten */
+      --border-radius: 14px;         /* Eckenradius für Karten/Buttons */
+
+      /* optionale Zusatzvariablen für den Kosten-Indikator */
+      --warning-color: #FF5A4E;
+      --success-color: #3DDC84;
+      --track-color: #E3E8EB;
+
+      all: initial;
+      display: block;
+      box-sizing: border-box;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      color: var(--text-color);
+      background: var(--background-color);
+      border: 3px solid var(--text-color);
+      border-radius: calc(var(--border-radius) + 10px);
+      padding: clamp(32px, 6vw, 72px) clamp(16px, 4vw, 40px);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .rfk-widget *,
+    .rfk-widget *::before,
+    .rfk-widget *::after { box-sizing: border-box; }
+
+    .rfk-widget h1, .rfk-widget h2, .rfk-widget h3,
+    .rfk-widget p, .rfk-widget span, .rfk-widget label,
+    .rfk-widget button, .rfk-widget a, .rfk-widget div { margin: 0; line-height: 1.4; }
+
+    .rfk-inner { max-width: 1080px; margin: 0 auto; }
+
+    /* ----------------------- Kopfbereich ----------------------- */
+    .rfk-header { max-width: 720px; margin: 0 auto 48px; text-align: center; }
+
+    .rfk-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--text-color);
+      margin-bottom: 16px;
+    }
+    .rfk-eyebrow::before {
+      content: "";
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: var(--accent-color);
+      border: 2px solid var(--text-color);
+      display: inline-block;
+    }
+
+    .rfk-headline {
+      font-size: clamp(28px, 4.2vw, 40px);
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: -0.01em;
+      line-height: 1.15;
+      color: var(--primary-color);
+      margin-bottom: 16px;
+    }
+
+    .rfk-headline .rfk-highlight {
+      position: relative;
+      display: inline-block;
+      line-height: 1;
+      padding-bottom: 0.18em;
+    }
+    .rfk-highlight::after {
+      content: "";
+      position: absolute;
+      left: -1%;
+      right: -1%;
+      bottom: 0.04em;
+      height: 0.16em;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 20' preserveAspectRatio='none'%3E%3Cpath d='M0 12 C8 3,17 3,25 12 C33 21,42 21,50 12 C58 3,67 3,75 12 C83 21,92 21,100 12' stroke='%2350B9FF' stroke-width='7' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-size: 100% 100%;
+      pointer-events: none;
+    }
+
+    .rfk-subheadline {
+      font-size: 16px;
+      font-weight: 500;
+      color: var(--text-color);
+      opacity: 0.78;
+      max-width: 560px;
+      margin: 0 auto;
+    }
+
+    /* ------------------------- Layout-Grid ------------------------- */
+    .rfk-grid {
+      display: grid;
+      grid-template-columns: 1.05fr 0.95fr;
+      gap: clamp(20px, 3vw, 40px);
+      align-items: start;
+    }
+
+    @media (max-width: 880px) {
+      .rfk-grid { grid-template-columns: 1fr; }
+    }
+
+    /* -------------------------- Slider-Karte -------------------------- */
+    .rfk-card {
+      background: var(--card-background);
+      border: 2px solid var(--text-color);
+      border-radius: var(--border-radius);
+      box-shadow: 6px 6px 0 rgba(18,18,18,0.08);
+      padding: clamp(24px, 3vw, 36px);
+    }
+
+    .rfk-field { padding: 20px 0; border-bottom: 1px solid #ECEFF1; }
+    .rfk-field:first-child { padding-top: 4px; }
+    .rfk-field:last-child { border-bottom: none; padding-bottom: 4px; }
+
+    .rfk-field-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .rfk-field-label {
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--primary-color);
+    }
+
+    .rfk-field-number {
+      flex-shrink: 0;
+      width: 24px; height: 24px;
+      border-radius: 50%;
+      background: var(--secondary-color);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-top: 1px;
+    }
+
+    .rfk-field-value {
+      flex-shrink: 0;
+      font-size: 14px;
+      font-weight: 700;
+      color: color-mix(in srgb, var(--accent-color) 60%, black);
+      background: color-mix(in srgb, var(--accent-color) 14%, white);
+      padding: 4px 12px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    /* ------------------------- Slider-Styling ------------------------- */
+    .rfk-widget input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      background: var(--track-color);
+      outline: none;
+      cursor: pointer;
+      margin: 6px 0 4px;
+    }
+
+    .rfk-widget input[type="range"]::-webkit-slider-runnable-track {
+      height: 6px;
+      border-radius: 999px;
+      background: linear-gradient(
+        to right,
+        var(--accent-color) 0%,
+        var(--accent-color) var(--fill, 0%),
+        var(--track-color) var(--fill, 0%),
+        var(--track-color) 100%
+      );
+    }
+
+    .rfk-widget input[type="range"]::-moz-range-track {
+      height: 6px;
+      border-radius: 999px;
+      background: var(--track-color);
+    }
+    .rfk-widget input[type="range"]::-moz-range-progress {
+      height: 6px;
+      border-radius: 999px;
+      background: var(--accent-color);
+    }
+
+    .rfk-widget input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 22px; height: 22px;
+      margin-top: -8px;
+      border-radius: 50%;
+      background: var(--accent-color);
+      border: 3px solid #fff;
+      box-shadow: 0 0 0 2px var(--text-color), 0 2px 8px rgba(0,0,0,0.25);
+      cursor: pointer;
+      transition: transform 0.15s ease;
+    }
+    .rfk-widget input[type="range"]::-webkit-slider-thumb:hover,
+    .rfk-widget input[type="range"]::-webkit-slider-thumb:active {
+      transform: scale(1.12);
+    }
+    .rfk-widget input[type="range"]::-moz-range-thumb {
+      width: 22px; height: 22px;
+      border-radius: 50%;
+      background: var(--accent-color);
+      border: 3px solid #fff;
+      box-shadow: 0 0 0 2px var(--text-color), 0 2px 8px rgba(0,0,0,0.25);
+      cursor: pointer;
+    }
+    .rfk-widget input[type="range"]:focus-visible {
+      box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent-color) 35%, transparent);
+    }
+
+    .rfk-scale-labels {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--text-color);
+      opacity: 0.55;
+      margin-top: 2px;
+    }
+
+    /* -------------------------- Ergebnis-Karte -------------------------- */
+    .rfk-result {
+      position: sticky;
+      top: 24px;
+      background: linear-gradient(155deg, var(--primary-color), var(--secondary-color));
+      border-radius: var(--border-radius);
+      padding: clamp(28px, 3vw, 36px);
+      color: #fff;
+      box-shadow: 6px 6px 0 rgba(18,18,18,0.18);
+    }
+    @media (max-width: 880px) {
+      .rfk-result { position: static; }
+    }
+
+    .rfk-result-label {
+      display: block;
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--accent-color);
+      margin-bottom: 10px;
+    }
+
+    .rfk-result-main {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .rfk-result-value {
+      font-size: clamp(34px, 5vw, 46px);
+      font-weight: 800;
+      letter-spacing: -0.01em;
+      font-variant-numeric: tabular-nums;
+      transition: color 0.3s ease;
+    }
+
+    .rfk-result-unit { font-size: 15px; color: rgba(255,255,255,0.7); }
+
+    /* Signature element: Kosten-Leck-Meter */
+    .rfk-meter-wrap { margin: 18px 0 22px; }
+    .rfk-meter {
+      position: relative;
+      height: 10px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.16);
+      overflow: visible;
+    }
+    .rfk-meter-fill {
+      height: 100%;
+      border-radius: 999px;
+      width: 0%;
+      background: var(--accent-color);
+      transition: width 0.45s ease, background-color 0.45s ease;
+      position: relative;
+    }
+    .rfk-meter-drop {
+      position: absolute;
+      top: 50%;
+      left: 0%;
+      width: 14px;
+      height: 14px;
+      transform: translate(-50%, -50%) rotate(45deg);
+      background: #fff;
+      border-radius: 0 50% 50% 50%;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.25);
+      transition: left 0.45s ease;
+      animation: rfk-drip 2.2s ease-in-out infinite;
+    }
+    @keyframes rfk-drip {
+      0%, 100% { transform: translate(-50%, -50%) rotate(45deg); }
+      50% { transform: translate(-50%, -38%) rotate(45deg); }
+    }
+    .rfk-meter-scale {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: rgba(255,255,255,0.5);
+      margin-top: 8px;
+    }
+
+    .rfk-result-yearly {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      padding-top: 18px;
+      border-top: 1px solid rgba(255,255,255,0.18);
+      margin-bottom: 18px;
+    }
+    .rfk-result-yearly-value {
+      font-size: 22px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+    .rfk-result-yearly-unit { font-size: 14px; color: rgba(255,255,255,0.7); }
+
+    .rfk-hint {
+      font-size: 14px;
+      color: rgba(255,255,255,0.9);
+      background: color-mix(in srgb, var(--accent-color) 16%, transparent);
+      border-radius: 12px;
+      padding: 12px 14px;
+      margin-bottom: 22px;
+      min-height: 64px;
+      transition: opacity 0.25s ease;
+    }
+
+    .rfk-cta {
+      display: block;
+      width: 100%;
+      text-align: center;
+      background: var(--accent-color);
+      color: var(--primary-color);
+      font-size: 16px;
+      font-weight: 700;
+      border: none;
+      border-radius: var(--border-radius);
+      padding: 16px 20px;
+      cursor: pointer;
+      text-decoration: none;
+      transition: transform 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease;
+      box-shadow: 0 8px 20px color-mix(in srgb, var(--accent-color) 45%, transparent);
+    }
+    .rfk-cta:hover { filter: brightness(1.05); transform: translateY(-2px); }
+    .rfk-cta:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+
+    .rfk-cta-sub {
+      display: block;
+      text-align: center;
+      font-size: 13px;
+      color: rgba(255,255,255,0.65);
+      margin-top: 12px;
+    }
+
+    /* ------------------------- Einblend-Animation ------------------------- */
+    .rfk-widget [data-rfk-animate] {
+      opacity: 0;
+      transform: translateY(14px);
+      animation: rfk-fade-up 0.6s ease forwards;
+    }
+    .rfk-widget [data-rfk-animate="2"] { animation-delay: 0.08s; }
+    .rfk-widget [data-rfk-animate="3"] { animation-delay: 0.16s; }
+    @keyframes rfk-fade-up {
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .rfk-widget [data-rfk-animate] { animation: none; opacity: 1; transform: none; }
+      .rfk-meter-drop { animation: none; }
+    }
+  </style>
+
+  <div class="rfk-inner">
+
+    <div class="rfk-header" data-rfk-animate="1">
+      <span class="rfk-eyebrow">Kosten-Check</span>
+      <h2 class="rfk-headline" id="rfk-headline">Was kostet Sie Ihre aktuelle Reinigungsfirma <span class="rfk-highlight">wirklich</span>?</h2>
+      <p class="rfk-subheadline">Berechnen Sie in wenigen Sekunden, welche versteckten Kosten durch Nachfassen, Qualitätsmängel und internen Zeitaufwand entstehen können.</p>
+    </div>
+
+    <div class="rfk-grid">
+
+      <!-- ------------------------- SLIDER-KARTE ------------------------- -->
+      <div class="rfk-card" data-rfk-animate="2">
+
+        <div class="rfk-field">
+          <div class="rfk-field-top">
+            <span class="rfk-field-label">
+              <span class="rfk-field-number" aria-hidden="true">1</span>
+              <label for="rfk-satisfaction">Wie zufrieden sind Sie mit Ihrer aktuellen Reinigungsfirma?</label>
+            </span>
+            <span class="rfk-field-value" id="rfk-satisfaction-value">Neutral</span>
+          </div>
+          <input
+            type="range" id="rfk-satisfaction"
+            min="1" max="5" step="1" value="3"
+            aria-describedby="rfk-satisfaction-value">
+          <div class="rfk-scale-labels"><span>Sehr unzufrieden</span><span>Sehr zufrieden</span></div>
+        </div>
+
+        <div class="rfk-field">
+          <div class="rfk-field-top">
+            <span class="rfk-field-label">
+              <span class="rfk-field-number" aria-hidden="true">2</span>
+              <label for="rfk-frequency">Wie oft müssen Sie wegen der Reinigung nachfassen?</label>
+            </span>
+            <span class="rfk-field-value" id="rfk-frequency-value">6 Mal / Monat</span>
+          </div>
+          <input
+            type="range" id="rfk-frequency"
+            min="0" max="20" step="1" value="6"
+            aria-describedby="rfk-frequency-value">
+          <div class="rfk-scale-labels"><span>0×</span><span>20×</span></div>
+        </div>
+
+        <div class="rfk-field">
+          <div class="rfk-field-top">
+            <span class="rfk-field-label">
+              <span class="rfk-field-number" aria-hidden="true">3</span>
+              <label for="rfk-duration">Zeitaufwand je Vorfall</label>
+            </span>
+            <span class="rfk-field-value" id="rfk-duration-value">20 Min.</span>
+          </div>
+          <input
+            type="range" id="rfk-duration"
+            min="5" max="90" step="5" value="20"
+            aria-describedby="rfk-duration-value">
+          <div class="rfk-scale-labels"><span>5 Min.</span><span>90 Min.</span></div>
+        </div>
+
+        <div class="rfk-field">
+          <div class="rfk-field-top">
+            <span class="rfk-field-label">
+              <span class="rfk-field-number" aria-hidden="true">4</span>
+              <label for="rfk-rate">Stundenkosten des verantwortlichen Mitarbeiters</label>
+            </span>
+            <span class="rfk-field-value" id="rfk-rate-value">45 €/Std.</span>
+          </div>
+          <input
+            type="range" id="rfk-rate"
+            min="20" max="120" step="5" value="45"
+            aria-describedby="rfk-rate-value">
+          <div class="rfk-scale-labels"><span>20 €</span><span>120 €</span></div>
+        </div>
+
+      </div>
+
+      <!-- ------------------------- ERGEBNIS-KARTE ------------------------- -->
+      <div class="rfk-result" data-rfk-animate="3" aria-live="polite">
+
+        <span class="rfk-result-label">Versteckte Kosten</span>
+
+        <div class="rfk-result-main">
+          <span class="rfk-result-value" id="rfk-monthly-value">0 €</span>
+          <span class="rfk-result-unit">pro Monat</span>
+        </div>
+
+        <div class="rfk-meter-wrap">
+          <div class="rfk-meter">
+            <div class="rfk-meter-fill" id="rfk-meter-fill">
+              <div class="rfk-meter-drop"></div>
+            </div>
+          </div>
+          <div class="rfk-meter-scale"><span>gering</span><span>hoch</span></div>
+        </div>
+
+        <div class="rfk-result-yearly">
+          <span class="rfk-result-yearly-value" id="rfk-yearly-value">0 €</span>
+          <span class="rfk-result-yearly-unit">pro Jahr</span>
+        </div>
+
+        <p class="rfk-hint" id="rfk-hint">Auch bei neutraler Bewertung können regelmäßige Nachfassaktionen spürbare interne Kosten verursachen.</p>
+
+        <a class="rfk-cta" id="rfk-cta-btn" href="#kontakt">Kostenlose Objektanalyse anfragen</a>
+        <span class="rfk-cta-sub">Wir prüfen unverbindlich, ob Ihre Reinigung effizienter, zuverlässiger und planbarer organisiert werden kann.</span>
+
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<script>
+(function () {
+  "use strict";
+
+  /* =====================================================================
+     KONFIGURATION
+     - ctaHref: Ziel des CTA-Buttons (z. B. Anker zu eurem Kontaktformular
+       oder eine vollständige URL, z. B. "https://eure-domain.de/kontakt")
+     - meterScaleMax: Monatsbetrag (in €), bei dem der Kosten-Meter als
+       "voll" (100 %) angezeigt wird. Anpassbar an eure Zielgruppe.
+  ===================================================================== */
+  var RFK_CONFIG = {
+    ctaHref: "#kontakt",
+    meterScaleMax: 600
+  };
+
+  var root = document.getElementById("rfk-kostenrechner");
+  if (!root) return;
+
+  var els = {
+    satisfaction: root.querySelector("#rfk-satisfaction"),
+    frequency: root.querySelector("#rfk-frequency"),
+    duration: root.querySelector("#rfk-duration"),
+    rate: root.querySelector("#rfk-rate"),
+
+    satisfactionValue: root.querySelector("#rfk-satisfaction-value"),
+    frequencyValue: root.querySelector("#rfk-frequency-value"),
+    durationValue: root.querySelector("#rfk-duration-value"),
+    rateValue: root.querySelector("#rfk-rate-value"),
+
+    monthly: root.querySelector("#rfk-monthly-value"),
+    yearly: root.querySelector("#rfk-yearly-value"),
+    meterFill: root.querySelector("#rfk-meter-fill"),
+    hint: root.querySelector("#rfk-hint"),
+    cta: root.querySelector("#rfk-cta-btn")
+  };
+
+  els.cta.setAttribute("href", RFK_CONFIG.ctaHref);
+
+  var satisfactionLabels = {
+    1: "Sehr unzufrieden",
+    2: "Eher unzufrieden",
+    3: "Neutral",
+    4: "Eher zufrieden",
+    5: "Sehr zufrieden"
+  };
+
+  var satisfactionFactors = {
+    1: 1.30,
+    2: 1.15,
+    3: 1.00,
+    4: 0.85,
+    5: 0.70
+  };
+
+  function formatCurrency(value) {
+    var rounded = Math.round(value);
+    return rounded.toLocaleString("de-DE") + " €";
+  }
+
+  function getHint(satisfaction) {
+    if (satisfaction <= 2) {
+      return "Bei häufiger Unzufriedenheit entstehen oft zusätzliche interne Kosten durch Kontrolle, Abstimmung und Nachbesserung.";
+    }
+    if (satisfaction === 3) {
+      return "Auch bei neutraler Bewertung können regelmäßige Nachfassaktionen spürbare interne Kosten verursachen.";
+    }
+    return "Selbst bei grundsätzlich guter Leistung können einzelne Abstimmungen und Nachkontrollen versteckte Kosten erzeugen.";
+  }
+
+  // Aktualisiert die optische Füllung eines Sliders (Track-Farbe) + ARIA-Text
+  function updateSliderVisual(input, ariaText) {
+    var min = parseFloat(input.min);
+    var max = parseFloat(input.max);
+    var val = parseFloat(input.value);
+    var percent = ((val - min) / (max - min)) * 100;
+    input.style.setProperty("--fill", percent + "%");
+    if (ariaText) input.setAttribute("aria-valuetext", ariaText);
+  }
+
+  function setMeter(monthlyCost) {
+    var percent = Math.max(0, Math.min(100, (monthlyCost / RFK_CONFIG.meterScaleMax) * 100));
+    els.meterFill.style.width = percent + "%";
+
+    var color;
+    if (percent < 35) {
+      color = "var(--success-color)";
+    } else if (percent < 70) {
+      color = "var(--accent-color)";
+    } else {
+      color = "var(--warning-color)";
+    }
+    els.meterFill.style.background = color;
+  }
+
+  function calculate() {
+    var satisfaction = parseInt(els.satisfaction.value, 10);
+    var frequency = parseFloat(els.frequency.value);
+    var duration = parseFloat(els.duration.value);
+    var rate = parseFloat(els.rate.value);
+
+    // Anzeige der Slider-Werte
+    var satisfactionText = satisfaction + " – " + satisfactionLabels[satisfaction];
+    els.satisfactionValue.textContent = satisfactionLabels[satisfaction];
+    updateSliderVisual(els.satisfaction, satisfactionText);
+
+    var frequencyText = frequency + " Mal / Monat";
+    els.frequencyValue.textContent = frequencyText;
+    updateSliderVisual(els.frequency, frequencyText);
+
+    var durationText = duration + " Min.";
+    els.durationValue.textContent = durationText;
+    updateSliderVisual(els.duration, durationText);
+
+    var rateText = rate.toLocaleString("de-DE") + " €/Std.";
+    els.rateValue.textContent = rateText;
+    updateSliderVisual(els.rate, rateText);
+
+    // Berechnungslogik
+    var baseMonthlyCost = frequency * (duration / 60) * rate;
+    var factor = satisfactionFactors[satisfaction];
+    var monthlyHiddenCost = baseMonthlyCost * factor;
+    var yearlyHiddenCost = monthlyHiddenCost * 12;
+
+    els.monthly.textContent = formatCurrency(monthlyHiddenCost);
+    els.yearly.textContent = formatCurrency(yearlyHiddenCost);
+    els.hint.textContent = getHint(satisfaction);
+
+    setMeter(monthlyHiddenCost);
+  }
+
+  [els.satisfaction, els.frequency, els.duration, els.rate].forEach(function (input) {
+    input.addEventListener("input", calculate);
+  });
+
+  calculate();
+})();
+</script>
